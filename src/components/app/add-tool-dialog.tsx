@@ -120,7 +120,7 @@ export function AddToolDialog() {
       <DialogTrigger asChild>
         <Button>
           <Plus className="-ml-1 h-4 w-4" />
-          Adicionar Ferramenta
+          Adicionar Manualmente
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
