@@ -29,7 +29,7 @@ export default function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-10 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between gap-4">
+      <div className="container flex h-16 items-center justify-between gap-4 pt-4">
         <Link href="/" className="text-2xl font-bold text-primary tracking-tighter mr-4">
           Hub4D
         </Link>
@@ -45,7 +45,7 @@ export default function DashboardHeader() {
             <Filters />
           </div>
           <CommandMenu />
-          <div className="md:hidden">
+          <div className="hidden">
             <AddToolDialog />
           </div>
         </div>
