@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BrainCircuit, Loader2, Send } from "lucide-react";
+import { useDebouncedCallback } from "use-debounce";
 
 import {
   Dialog,
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { executeCommand } from "@/ai/flows/execute-commands";
 import { useToast } from "@/hooks/use-toast";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Badge } from "../ui/badge";
 
 export function CommandMenu() {
@@ -35,25 +36,28 @@ export function CommandMenu() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  const handleCommand = useCallback(async () => {
+  const handleCommand = useDebouncedCallback(async () => {
     if (!input) return;
     setIsLoading(true);
     setResult("");
     try {
       const response = await executeCommand({ command: input });
       setResult(response.result);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
+      const isRateLimitError = error.message?.includes('429');
       toast({
         variant: "destructive",
-        title: "Erro do Agente",
-        description: "Não foi possível executar o comando.",
+        title: isRateLimitError ? "Muitas Requisições" : "Erro do Agente",
+        description: isRateLimitError
+          ? "Limite de uso atingido. Tente novamente em alguns minutos."
+          : "Não foi possível executar o comando.",
       });
     } finally {
       setIsLoading(false);
       setInput("");
     }
-  }, [input, toast]);
+  }, 500); // 500ms debounce
 
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen);
@@ -87,7 +91,7 @@ export function CommandMenu() {
               placeholder="Seu comando..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleCommand()}
+              onKeyDown={(e) => e.key === "Enter" && !isLoading && handleCommand()}
               disabled={isLoading}
             />
             <Button type="submit" size="icon" onClick={handleCommand} disabled={isLoading}>

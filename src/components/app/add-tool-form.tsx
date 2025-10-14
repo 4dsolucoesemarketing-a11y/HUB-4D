@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2, Plus } from "lucide-react";
+import { useDebouncedCallback } from "use-debounce";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,24 +30,30 @@ export function AddToolForm() {
     },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = useDebouncedCallback(async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
     try {
       const details = await suggestDetailsAction(values.url);
       setSuggestedDetails({ ...details, url: values.url });
       setDialogOpen(true);
       form.reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
+      const isRateLimitError = error.message?.includes('429');
       toast({
         variant: "destructive",
-        title: "Erro ao Sugerir",
-        description: "Não foi possível obter sugestões para esta URL. Tente novamente.",
+        title: isRateLimitError ? "Muitas Requisições" : "Erro ao Sugerir",
+        description: isRateLimitError
+          ? "Limite de uso atingido. Tente novamente em alguns segundos."
+          : "Não foi possível obter sugestões para esta URL. Tente adicionar manualmente.",
       });
+      // Fallback: Open dialog with just the URL
+      setSuggestedDetails({ url: values.url, type: 'Link', category: 'Outros' });
+      setDialogOpen(true);
     } finally {
       setIsSubmitting(false);
     }
-  }
+  }, 500); // 500ms debounce
 
   const handleDialogClose = () => {
     setDialogOpen(false);

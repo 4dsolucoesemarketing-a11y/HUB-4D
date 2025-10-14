@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2, Plus, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useDebouncedCallback } from "use-debounce";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +46,10 @@ const formSchema = z.object({
   name: z.string().min(2, "O nome deve ter pelo menos 2 caracteres."),
   category: z.enum(Object.keys(CATEGORIES) as [ToolCategory, ...ToolCategory[]]),
   description: z.string().optional(),
+  // Fields from suggestion that we need for saving
+  icon: z.string().optional(),
+  color: z.string().optional(),
+  type: z.string().optional(),
 });
 
 export type SuggestedDetails = {
@@ -52,6 +57,8 @@ export type SuggestedDetails = {
   type: string;
   category: string;
   description?: string;
+  icon?: string;
+  color?: string;
 };
 
 type AddToolDialogProps = {
@@ -78,6 +85,9 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
       name: "",
       category: "Outros",
       description: "",
+      icon: "link.svg",
+      color: "#808080",
+      type: "Link"
     },
   });
 
@@ -88,12 +98,16 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
         name: suggestedDetails.type,
         category: (Object.keys(CATEGORIES).includes(suggestedDetails.category) ? suggestedDetails.category : 'Outros') as ToolCategory,
         description: suggestedDetails.description || "",
+        // Pass along the suggested details for submission
+        icon: suggestedDetails.icon,
+        color: suggestedDetails.color,
+        type: suggestedDetails.type,
       });
     }
-  }, [suggestedDetails, form]);
+  }, [suggestedDetails, form, open]); // re-run when dialog opens
 
 
-  async function handleSuggestDetails() {
+  const handleSuggestDetails = useDebouncedCallback(async () => {
     const url = form.getValues("url");
     if (!url || !z.string().url().safeParse(url).success) {
       form.setError("url", { message: "URL inválida para sugestão." });
@@ -112,22 +126,29 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
           });
         }
         form.setValue("description", result.description || "", { shouldValidate: true });
+        form.setValue("icon", result.icon);
+        form.setValue("color", result.color);
+        form.setValue("type", result.type);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
+      const isRateLimitError = error.message?.includes('429');
       toast({
         variant: "destructive",
-        title: "Erro na Sugestão",
-        description: "Não foi possível obter sugestões para esta URL.",
+        title: isRateLimitError ? "Muitas Requisições" : "Erro na Sugestão",
+        description: isRateLimitError
+          ? "Limite de uso atingido. Tente preencher manualmente."
+          : "Não foi possível obter sugestões para esta URL.",
       });
     } finally {
       setIsSuggesting(false);
     }
-  }
+  }, 500); // 500ms debounce
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
+      // The `addToolAction` now receives all the necessary details
       await addToolAction(values);
       toast({
         title: "Sucesso!",
@@ -135,7 +156,7 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
       });
       form.reset();
       setOpen(false);
-      router.refresh();
+      // router.refresh() is handled by the server action now
     } catch (error) {
       console.error(error);
       toast({
@@ -244,7 +265,7 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
           )}
         />
         <DialogFooter>
-          <Button type="submit" disabled={isSubmitting} className="bg-gradient-to-r from-[#7A33FF] to-[#9E47FF] hover:shadow-[0_0_12px_rgba(122,51,255,0.4)] hover:-translate-y-0.5 transition-all duration-200">
+          <Button type="submit" disabled={isSubmitting} className="bg-gradient-to-r from-primary to-[#9E47FF] hover:shadow-primary/40 hover:shadow-[0_0_12px_var(--tw-shadow-color)] hover:-translate-y-0.5 transition-all duration-200">
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Salvar Ferramenta
           </Button>
@@ -254,19 +275,21 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
   </DialogContent>
   );
 
-  if (isControlled) {
-    return <Dialog open={open} onOpenChange={setOpen}>{dialogContent}</Dialog>;
+  // This is the "Add Manually" button trigger
+  if (!isControlled) {
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+           <Button className="bg-gradient-to-r from-primary to-[#9E47FF] hover:shadow-primary/40 hover:shadow-[0_0_12px_var(--tw-shadow-color)] hover:-translate-y-0.5 transition-all duration-200">
+            <Plus className="-ml-1 h-4 w-4" />
+            Adicionar Manualmente
+          </Button>
+        </DialogTrigger>
+        {dialogContent}
+      </Dialog>
+    );
   }
 
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-gradient-to-r from-[#7A33FF] to-[#9E47FF] hover:shadow-[0_0_12px_rgba(122,51,255,0.4)] hover:-translate-y-0.5 transition-all duration-200">
-          <Plus className="-ml-1 h-4 w-4" />
-          Adicionar Manualmente
-        </Button>
-      </DialogTrigger>
-      {dialogContent}
-    </Dialog>
-  );
+  // This is for the "Add by Link" flow
+  return <Dialog open={open} onOpenChange={setOpen}>{dialogContent}</Dialog>;
 }
