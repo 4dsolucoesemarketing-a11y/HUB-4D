@@ -34,18 +34,19 @@ export function AddToolForm() {
     try {
       // Fetch suggestions first
       const details = await suggestDetailsAction(values.url);
+      const toolName = details?.type || "Novo Link";
       
       // Add tool with suggested details
       await addToolAction({
         url: values.url,
-        name: details?.type || "Novo Link",
+        name: toolName,
         category: details?.category ? details.category as any : "Outros",
         description: "",
       });
 
       toast({
         title: "Sucesso!",
-        description: `A ferramenta foi adicionada.`,
+        description: `A ferramenta "${toolName}" foi adicionada.`,
       });
       form.reset();
       router.refresh();
