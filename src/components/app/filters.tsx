@@ -23,22 +23,25 @@ export function Filters() {
   };
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-2">
-      {Object.entries(CATEGORIES).map(([key, { icon: Icon }]) => (
-        <Button
-          key={key}
-          variant={currentCategory === key ? "default" : "secondary"}
-          size="sm"
-          onClick={() => handleFilter(key)}
-          className={cn(
-            "flex-shrink-0",
-            currentCategory === key && "bg-primary text-primary-foreground"
-          )}
-        >
-          <Icon className="mr-2 h-4 w-4" />
-          {key}
-        </Button>
-      ))}
+    <div className="flex flex-wrap items-center gap-2">
+      {Object.entries(CATEGORIES).map(([key, { icon: Icon, colorClass, shadowClass }]) => {
+        const isActive = currentCategory === key;
+        return (
+          <Button
+            key={key}
+            variant={isActive ? "default" : "secondary"}
+            size="sm"
+            onClick={() => handleFilter(key)}
+            className={cn(
+              "transition-all duration-300",
+              isActive ? `shadow-md ${shadowClass}` : "hover:shadow-md"
+            )}
+          >
+            <Icon className={cn("mr-2 h-4 w-4", isActive ? "" : colorClass)} />
+            {key}
+          </Button>
+        );
+      })}
     </div>
   );
 }
