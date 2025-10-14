@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { format, isToday } from "date-fns";
+import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { AddTaskForm } from "./add-task-form";
@@ -17,34 +17,17 @@ export function CalendarPageClient({ tasks: initialTasks }: { tasks: Task[] }) {
     (task) => task.date === format(selectedDate, "yyyy-MM-dd")
   );
 
+  const taskDates = initialTasks.map(task => {
+    const [year, month, day] = task.date.split('-').map(Number);
+    // Create date in UTC to avoid timezone issues
+    return new Date(Date.UTC(year, month - 1, day));
+  });
+
   const modifiers = {
-    ...initialTasks.reduce((acc, task) => {
-      const taskDate = new Date(task.date);
-      // workaround to fix timezone issues, dates are stored as yyyy-mm-dd
-      const utcDate = new Date(taskDate.getUTCFullYear(), taskDate.getUTCMonth(), taskDate.getUTCDate());
-      const formattedDate = format(utcDate, "yyyy-MM-dd");
-      if (!acc[formattedDate]) {
-        acc[formattedDate] = { hasTask: true };
-      }
-      return acc;
-    }, {} as Record<string, { hasTask: boolean }>),
+    hasTask: taskDates,
   };
 
   const modifiersStyles = {
-    hasTask: {
-      position: 'relative' as React.CSSProperties['position'],
-      '&::after': {
-        content: '""',
-        position: 'absolute' as React.CSSProperties['position'],
-        bottom: '6px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: '4px',
-        height: '4px',
-        borderRadius: '50%',
-        backgroundColor: 'hsl(var(--primary))',
-      },
-    },
     today: {
       color: 'hsl(var(--accent))',
       fontWeight: 'bold',
@@ -62,7 +45,7 @@ export function CalendarPageClient({ tasks: initialTasks }: { tasks: Task[] }) {
           locale={ptBR}
           modifiers={modifiers}
           modifiersClassNames={{ hasTask: 'has-task' }}
-          styles={modifiersStyles}
+          modifiersStyles={modifiersStyles}
         />
         <style>{`
           .has-task .rdp-day-content:after {

@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { isToday } from "date-fns";
 import { cn } from "@/lib/utils";
+import { isSameDay, parseISO } from "date-fns";
 
 type TaskListProps = {
   tasks: Task[];
@@ -34,7 +34,10 @@ export function TaskList({ tasks }: TaskListProps) {
 function TaskItem({ task }: { task: Task }) {
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
-  const taskIsToday = isToday(new Date(task.date));
+  // Using parseISO and isSameDay to avoid timezone issues.
+  // The date string 'YYYY-MM-DD' is parsed as UTC midnight.
+  const taskIsToday = isSameDay(parseISO(task.date), new Date());
+
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -62,7 +65,7 @@ function TaskItem({ task }: { task: Task }) {
         {task.time && (
           <div className={cn(
             "text-sm font-semibold p-2 rounded-md",
-            taskIsToday ? "bg-accent/20 text-accent" : "bg-primary/10 text-primary-foreground"
+            taskIsToday ? "bg-accent/20 text-accent" : "bg-primary/10 text-primary"
             )}>
             {task.time}
           </div>
