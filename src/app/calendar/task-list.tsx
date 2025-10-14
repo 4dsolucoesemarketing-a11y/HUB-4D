@@ -34,9 +34,12 @@ export function TaskList({ tasks }: TaskListProps) {
 function TaskItem({ task }: { task: Task }) {
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
-  // Using parseISO and isSameDay to avoid timezone issues.
-  // The date string 'YYYY-MM-DD' is parsed as UTC midnight.
-  const taskIsToday = isSameDay(parseISO(task.date), new Date());
+  // The date string 'YYYY-MM-DD' is parsed as UTC midnight by parseISO.
+  // We compare it with the current date, which can have timezone issues.
+  // A robust way is to create a new Date object from parts to treat it as local.
+  const [year, month, day] = task.date.split('-').map(Number);
+  const taskDate = new Date(year, month - 1, day);
+  const taskIsToday = isSameDay(taskDate, new Date());
 
 
   const handleDelete = async () => {
