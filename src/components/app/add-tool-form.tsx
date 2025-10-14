@@ -55,24 +55,26 @@ export function AddToolForm() {
 
   return (
     <div className="w-full">
-      <form onSubmit={form.handleSubmit(onSubmit)} className="relative">
+       <form onSubmit={form.handleSubmit(onSubmit)} className="relative">
         <Input
-          placeholder="Cole um link para adicionar uma ferramenta..."
-          className="pl-4 pr-24"
+          placeholder="Cole um link para adicionar..."
+          className="h-11 pl-4 pr-32 bg-secondary border-white/5 placeholder:text-muted-foreground/60"
           {...form.register("url")}
           disabled={isSubmitting}
         />
         <Button
           type="submit"
-          className="absolute right-1 top-1/2 -translate-y-1/2 h-8"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 px-5 font-semibold rounded-lg bg-gradient-to-r from-[#7A33FF] to-[#9E47FF] hover:shadow-[0_0_12px_rgba(122,51,255,0.4)] hover:-translate-y-[calc(50%_+_2px)] transition-all duration-200"
           disabled={isSubmitting}
         >
           {isSubmitting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Plus className="-ml-1 h-4 w-4 mr-1" />
+            <>
+              <Plus className="mr-2 h-4 w-4" />
+              Adicionar
+            </>
           )}
-          Adicionar
         </Button>
       </form>
       {form.formState.errors.url && (

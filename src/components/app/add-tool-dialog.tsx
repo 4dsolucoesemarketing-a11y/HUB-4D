@@ -244,7 +244,7 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
           )}
         />
         <DialogFooter>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} className="bg-gradient-to-r from-[#7A33FF] to-[#9E47FF] hover:shadow-[0_0_12px_rgba(122,51,255,0.4)] hover:-translate-y-0.5 transition-all duration-200">
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Salvar Ferramenta
           </Button>
@@ -261,7 +261,7 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button className="bg-gradient-to-r from-[#7A33FF] to-[#9E47FF] hover:shadow-[0_0_12px_rgba(122,51,255,0.4)] hover:-translate-y-0.5 transition-all duration-200">
           <Plus className="-ml-1 h-4 w-4" />
           Adicionar Manualmente
         </Button>

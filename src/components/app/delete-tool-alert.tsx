@@ -54,7 +54,7 @@ export function DeleteToolAlert({ toolId, toolName }: DeleteToolAlertProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="h-7 w-7 text-accent bg-accent/10 hover:bg-accent/30 hover:text-accent rounded-full"
           aria-label={`Excluir ${toolName}`}
         >
           <Trash2 className="h-4 w-4" />
@@ -73,7 +73,7 @@ export function DeleteToolAlert({ toolId, toolName }: DeleteToolAlertProps) {
           <AlertDialogAction
             onClick={handleDelete}
             disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
           >
             {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Excluir

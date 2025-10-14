@@ -15,7 +15,7 @@ export default function Home({
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <DashboardHeader />
-      <main className="flex-1 p-4 md:p-8 space-y-8">
+      <main className="flex-1 p-6 md:p-9 space-y-8">
         <Suspense fallback={<ToolGridSkeleton />}>
           <ToolGrid query={query} category={category} />
         </Suspense>
@@ -27,9 +27,9 @@ export default function Home({
 function ToolGridSkeleton() {
   return (
     <div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
         {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="flex flex-col gap-4 p-4 rounded-lg bg-card">
+          <div key={i} className="flex flex-col gap-4 p-4 rounded-lg bg-card border border-white/5">
             <div className="flex items-center gap-4">
               <Skeleton className="h-10 w-10 rounded-lg" />
               <div className="space-y-2 flex-1">
@@ -37,7 +37,7 @@ function ToolGridSkeleton() {
                 <Skeleton className="h-3 w-1/2" />
               </div>
             </div>
-            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
         ))}
       </div>
