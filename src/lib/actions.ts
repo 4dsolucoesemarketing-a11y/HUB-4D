@@ -13,9 +13,9 @@ const addToolSchema = z.object({
   name: z.string().min(2),
   category: z.enum(Object.keys(CATEGORIES) as [ToolCategory, ...ToolCategory[]]),
   description: z.string().optional(),
-  type: z.string(),
-  icon: z.string(),
-  color: z.string(),
+  type: z.string().optional(),
+  icon: z.string().optional(),
+  color: z.string().optional(),
 });
 
 export async function suggestDetailsAction(url: string) {
@@ -47,9 +47,9 @@ export async function addToolAction(values: z.infer<typeof addToolSchema>) {
     url,
     category,
     description,
-    type,
-    icon,
-    color,
+    type: type || "Link",
+    icon: icon || "link.svg",
+    color: color || "#808080",
   });
 
   revalidatePath("/");

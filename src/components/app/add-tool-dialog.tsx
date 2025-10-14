@@ -99,9 +99,9 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
         category: (Object.keys(CATEGORIES).includes(suggestedDetails.category) ? suggestedDetails.category : 'Outros') as ToolCategory,
         description: suggestedDetails.description || "",
         // Pass along the suggested details for submission
-        icon: suggestedDetails.icon,
-        color: suggestedDetails.color,
-        type: suggestedDetails.type,
+        icon: suggestedDetails.icon || "link.svg",
+        color: suggestedDetails.color || "#808080",
+        type: suggestedDetails.type || "Link",
       });
     }
   }, [suggestedDetails, form, open]); // re-run when dialog opens
@@ -148,7 +148,6 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
-      // The `addToolAction` now receives all the necessary details
       await addToolAction(values);
       toast({
         title: "Sucesso!",
@@ -280,7 +279,7 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-           <Button className="bg-gradient-to-r from-primary to-[#9E47FF] hover:shadow-primary/40 hover:shadow-[0_0_12px_var(--tw-shadow-color)] hover:-translate-y-0.5 transition-all duration-200">
+           <Button className="hidden md:flex bg-gradient-to-r from-primary to-[#9E47FF] hover:shadow-primary/40 hover:shadow-[0_0_12px_var(--tw-shadow-color)] hover:-translate-y-0.5 transition-all duration-200">
             <Plus className="-ml-1 h-4 w-4" />
             Adicionar Manualmente
           </Button>
