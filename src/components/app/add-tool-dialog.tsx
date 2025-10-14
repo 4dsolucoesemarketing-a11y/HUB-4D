@@ -4,9 +4,8 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Plus, Sparkles } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useDebouncedCallback } from "use-debounce";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { addToolAction, suggestDetailsAction } from "@/lib/actions";
+import { addToolAction } from "@/lib/actions";
 import { ToolCategory } from "@/lib/types";
 import { CATEGORIES } from "@/lib/categories";
 
@@ -46,7 +45,7 @@ const formSchema = z.object({
   name: z.string().min(2, "O nome deve ter pelo menos 2 caracteres."),
   category: z.enum(Object.keys(CATEGORIES) as [ToolCategory, ...ToolCategory[]]),
   description: z.string().optional(),
-  // Fields from suggestion that we need for saving
+  // These are now for form state only, with defaults
   icon: z.string().optional(),
   color: z.string().optional(),
   type: z.string().optional(),
@@ -70,7 +69,6 @@ type AddToolDialogProps = {
 export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlledOpen, suggestedDetails }: AddToolDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -95,67 +93,33 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
     if (suggestedDetails) {
       form.reset({
         url: suggestedDetails.url,
-        name: suggestedDetails.type,
-        category: (Object.keys(CATEGORIES).includes(suggestedDetails.category) ? suggestedDetails.category : 'Outros') as ToolCategory,
-        description: suggestedDetails.description || "",
-        // Pass along the suggested details for submission
-        icon: suggestedDetails.icon || "link.svg",
-        color: suggestedDetails.color || "#808080",
-        type: suggestedDetails.type || "Link",
+        name: suggestedDetails.type, // Will default to 'Link'
+        category: "Outros",
+        description: "",
+        icon: "link.svg",
+        color: "#808080",
+        type: "Link",
       });
     }
   }, [suggestedDetails, form, open]); // re-run when dialog opens
 
-
-  const handleSuggestDetails = useDebouncedCallback(async () => {
-    const url = form.getValues("url");
-    if (!url || !z.string().url().safeParse(url).success) {
-      form.setError("url", { message: "URL inválida para sugestão." });
-      return;
-    }
-    setIsSuggesting(true);
-    try {
-      const result = await suggestDetailsAction(url);
-      if (result) {
-        form.setValue("name", result.type, { shouldValidate: true });
-        if (
-          Object.keys(CATEGORIES).includes(result.category)
-        ) {
-          form.setValue("category", result.category as ToolCategory, {
-            shouldValidate: true,
-          });
-        }
-        form.setValue("description", result.description || "", { shouldValidate: true });
-        form.setValue("icon", result.icon);
-        form.setValue("color", result.color);
-        form.setValue("type", result.type);
-      }
-    } catch (error: any) {
-      console.error(error);
-      const isRateLimitError = error.message?.includes('429');
-      toast({
-        variant: "destructive",
-        title: isRateLimitError ? "Muitas Requisições" : "Erro na Sugestão",
-        description: isRateLimitError
-          ? "Limite de uso atingido. Tente preencher manualmente."
-          : "Não foi possível obter sugestões para esta URL.",
-      });
-    } finally {
-      setIsSuggesting(false);
-    }
-  }, 500); // 500ms debounce
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
-      await addToolAction(values);
+      // Ensure default values if they are somehow empty
+      const submissionValues = {
+        ...values,
+        type: values.type || "Link",
+        icon: values.icon || "link.svg",
+        color: values.color || "#808080",
+      };
+      await addToolAction(submissionValues);
       toast({
         title: "Sucesso!",
         description: `A ferramenta "${values.name}" foi adicionada.`,
       });
       form.reset();
       setOpen(false);
-      // router.refresh() is handled by the server action now
     } catch (error) {
       console.error(error);
       toast({
@@ -173,7 +137,7 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
     <DialogHeader>
       <DialogTitle>Adicionar Nova Ferramenta</DialogTitle>
       <DialogDescription>
-        Cole um link para obter sugestões automáticas ou preencha manualmente.
+        Preencha os detalhes da sua ferramenta manualmente.
       </DialogDescription>
     </DialogHeader>
     <Form {...form}>
@@ -184,25 +148,9 @@ export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlle
           render={({ field }) => (
             <FormItem>
               <FormLabel>URL</FormLabel>
-              <div className="flex items-center gap-2">
                 <FormControl>
                   <Input placeholder="https://..." {...field} />
                 </FormControl>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={handleSuggestDetails}
-                  disabled={isSuggesting}
-                  aria-label="Sugerir detalhes"
-                >
-                  {isSuggesting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
               <FormMessage />
             </FormItem>
           )}

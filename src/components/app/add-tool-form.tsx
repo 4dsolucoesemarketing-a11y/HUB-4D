@@ -9,8 +9,6 @@ import { useDebouncedCallback } from "use-debounce";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { suggestDetailsAction } from "@/lib/actions";
 import { AddToolDialog, SuggestedDetails } from "./add-tool-dialog";
 
 const formSchema = z.object({
@@ -21,7 +19,6 @@ export function AddToolForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [suggestedDetails, setSuggestedDetails] = useState<SuggestedDetails | undefined>();
-  const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -30,30 +27,15 @@ export function AddToolForm() {
     },
   });
 
-  const onSubmit = useDebouncedCallback(async (values: z.infer<typeof formSchema>) => {
+  // Simplified submission logic
+  const onSubmit = (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    try {
-      const details = await suggestDetailsAction(values.url);
-      setSuggestedDetails({ ...details, url: values.url });
-      setDialogOpen(true);
-      form.reset();
-    } catch (error: any) {
-      console.error(error);
-      const isRateLimitError = error.message?.includes('429');
-      toast({
-        variant: "destructive",
-        title: isRateLimitError ? "Muitas Requisições" : "Erro ao Sugerir",
-        description: isRateLimitError
-          ? "Limite de uso atingido. Tente novamente em alguns segundos."
-          : "Não foi possível obter sugestões para esta URL. Tente adicionar manualmente.",
-      });
-      // Fallback: Open dialog with just the URL
-      setSuggestedDetails({ url: values.url, type: 'Link', category: 'Outros' });
-      setDialogOpen(true);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, 500); // 500ms debounce
+    // Directly open the dialog with the URL
+    setSuggestedDetails({ url: values.url, type: 'Link', category: 'Outros' });
+    setDialogOpen(true);
+    form.reset();
+    setIsSubmitting(false);
+  };
 
   const handleDialogClose = () => {
     setDialogOpen(false);
