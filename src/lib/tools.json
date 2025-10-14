@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "name": "GOOGLE  STUDIO ",
+    "url": "https://aistudio.google.com/prompts/new_chat",
+    "category": "IA",
+    "description": "REDIRECIONAMENTO",
+    "type": "GOOGLE  STUDIO ",
+    "icon": "link.svg",
+    "color": "#808080",
+    "id": "7824",
+    "createdAt": "2025-10-14T15:59:58.972Z"
+  }
+]

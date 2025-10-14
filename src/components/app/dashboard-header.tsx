@@ -53,7 +53,9 @@ export default function DashboardHeader() {
             <Filters />
           </div>
           <CommandMenu />
-          <AddToolDialog />
+          <div className="md:hidden">
+            <AddToolDialog />
+          </div>
         </div>
       </div>
        <div className="container pb-4 space-y-4">
