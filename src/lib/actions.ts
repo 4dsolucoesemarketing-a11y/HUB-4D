@@ -27,7 +27,8 @@ export async function suggestDetailsAction(url: string) {
         type: 'Link Genérico',
         category: 'Outros',
         icon: 'link.svg',
-        color: '#808080'
+        color: '#808080',
+        description: 'Um link para uma ferramenta web.'
     }
   }
 }
@@ -41,19 +42,20 @@ export async function addToolAction(values: z.infer<typeof addToolSchema>) {
 
   const { url, name, category, description } = validatedFields.data;
 
-  // Use AI to get type, icon, color
+  // Use AI to get type, icon, color if not provided by description
   const details = await suggestToolDetails({ url }).catch(() => ({
-    type: 'Link Genérico',
-    category: 'Outros',
+    type: name, // fallback to provided name
+    category: category,
     icon: 'link.svg',
-    color: '#808080'
+    color: '#808080',
+    description: description || ''
   }));
   
   await dbAddTool({
-    name,
+    name: name,
     url,
     category,
-    description,
+    description: description || details.description,
     type: details.type,
     icon: details.icon,
     color: details.color,

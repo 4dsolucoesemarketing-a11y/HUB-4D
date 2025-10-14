@@ -41,7 +41,7 @@ export function AddToolForm() {
         url: values.url,
         name: toolName,
         category: details?.category ? details.category as any : "Outros",
-        description: "",
+        description: details?.description || "",
       });
 
       toast({
