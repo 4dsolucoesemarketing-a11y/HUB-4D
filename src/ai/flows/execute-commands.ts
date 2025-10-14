@@ -10,6 +10,8 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { getTools } from '@/lib/data';
+import { Tool } from '@/lib/types';
 
 const ExecuteCommandInputSchema = z.object({
   command: z.string().describe('The command to execute.'),
@@ -21,28 +23,38 @@ const ExecuteCommandOutputSchema = z.object({
 });
 export type ExecuteCommandOutput = z.infer<typeof ExecuteCommandOutputSchema>;
 
+// Define a new input schema that includes the tools
+const ExecuteCommandWithContextInputSchema = ExecuteCommandInputSchema.extend({
+  tools: z.array(z.any()).describe("List of available tools."),
+});
+
 export async function executeCommand(input: ExecuteCommandInput): Promise<ExecuteCommandOutput> {
-  return executeCommandFlow(input);
+  const tools = await getTools();
+  return executeCommandFlow({ ...input, tools });
 }
 
 const prompt = ai.definePrompt({
   name: 'executeCommandPrompt',
-  input: {schema: ExecuteCommandInputSchema},
+  input: {schema: ExecuteCommandWithContextInputSchema},
   output: {schema: ExecuteCommandOutputSchema},
-  prompt: `You are an intelligent agent capable of executing commands.
+  prompt: `You are an intelligent agent capable of understanding and responding to commands about a set of tools.
 
-You will receive a command from the user, and you will execute it.
+You will receive a command from the user and a list of available tools in JSON format.
+Your task is to analyze the user's command and provide a concise and helpful response based on the provided tool data.
 
-Command: {{{command}}}
+User's command: {{{command}}}
 
-Respond with the result of the command execution.
+Available tools:
+{{{json tools}}}
+
+Based on the command and the tools, generate a helpful response. For example, if the user asks to list tools in a category, list their names. If they ask for a description, provide it.
 `,
 });
 
 const executeCommandFlow = ai.defineFlow(
   {
     name: 'executeCommandFlow',
-    inputSchema: ExecuteCommandInputSchema,
+    inputSchema: ExecuteCommandWithContextInputSchema,
     outputSchema: ExecuteCommandOutputSchema,
   },
   async input => {
