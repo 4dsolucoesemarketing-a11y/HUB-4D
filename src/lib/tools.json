@@ -1,5 +1,16 @@
 [
   {
+    "name": "LinkFIREBASE",
+    "url": "https://console.firebase.google.com/u/0/project/studio-3376043843-38858/overview",
+    "category": "Outros",
+    "description": "",
+    "type": "Link",
+    "icon": "link.svg",
+    "color": "#808080",
+    "id": "7618",
+    "createdAt": "2025-10-14T16:26:15.057Z"
+  },
+  {
     "name": "GOOGLE  STUDIO ",
     "url": "https://aistudio.google.com/prompts/new_chat",
     "category": "IA",
