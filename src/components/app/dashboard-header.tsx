@@ -33,17 +33,9 @@ export default function DashboardHeader() {
         <Link href="/" className="text-2xl font-bold text-primary tracking-tighter mr-4">
           Hub4D
         </Link>
-        <div className="flex flex-1 items-center gap-4">
-            <div className="relative w-full max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar ferramenta..."
-                className="pl-9"
-                onChange={(e) => handleSearch(e.target.value)}
-                defaultValue={searchParams.get("q")?.toString()}
-              />
-            </div>
-            <div className="hidden lg:block w-full max-w-md">
+        
+        <div className="flex-1 flex justify-center lg:justify-start">
+            <div className="w-full max-w-md">
              <AddToolForm />
             </div>
         </div>
@@ -58,14 +50,9 @@ export default function DashboardHeader() {
           </div>
         </div>
       </div>
-       <div className="container pb-4 space-y-4">
-            <div className="lg:hidden">
-              <AddToolForm />
-            </div>
-            <div className="md:hidden">
-                <Separator className="my-2" />
-                <Filters />
-            </div>
+       <div className="container pb-4 md:hidden">
+            <Separator className="my-2" />
+            <Filters />
         </div>
     </header>
   );
