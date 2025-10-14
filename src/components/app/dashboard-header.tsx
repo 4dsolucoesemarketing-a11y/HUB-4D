@@ -1,14 +1,11 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BrainCircuit, Search } from "lucide-react";
+import { useDebouncedCallback } from "use-debounce";
+import Link from "next/link";
 
 import { AddToolForm } from "./add-tool-form";
 import { Filters } from "./filters";
-import { CommandMenu } from "./command-menu";
-import { useDebouncedCallback } from "use-debounce";
-import Link from "next/link";
-import { Button } from "../ui/button";
 
 export default function DashboardHeader() {
   const searchParams = useSearchParams();
@@ -26,8 +23,8 @@ export default function DashboardHeader() {
   }, 300);
 
   return (
-    <header className="sticky top-0 z-10 w-full border-b border-white/5 bg-[#0F1014]/80 backdrop-blur-sm">
-      <div className="container flex h-[72px] items-center justify-between gap-8 pt-4">
+    <header className="sticky top-0 z-10 w-full border-b border-white/5 bg-[#0F1014]/80 backdrop-blur-sm pt-4">
+      <div className="container flex h-[72px] items-center justify-between gap-8">
         <Link href="/" className="text-xl font-extrabold text-primary" style={{ textShadow: '0 0 12px hsl(var(--primary) / 0.5)'}}>
           Hub4D
         </Link>
@@ -38,9 +35,6 @@ export default function DashboardHeader() {
             </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <CommandMenu />
-        </div>
       </div>
        <div className="container pb-4">
           <Filters />
