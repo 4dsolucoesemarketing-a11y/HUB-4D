@@ -30,11 +30,27 @@ export default function DashboardHeader() {
           <Link href="/" className="text-xl font-extrabold text-primary" style={{ textShadow: '0 0 12px hsl(var(--primary) / 0.5)'}}>
             Hub4D
           </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/" className={cn("text-sm font-medium transition-colors", pathname === "/" ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+          <nav className="flex items-center gap-2">
+            <Link 
+              href="/" 
+              className={cn(
+                "px-3 py-1.5 text-sm font-medium rounded-md transition-colors", 
+                pathname === "/" 
+                  ? "bg-primary/10 text-primary" 
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              )}
+            >
               Ferramentas
             </Link>
-            <Link href="/calendar" className={cn("text-sm font-medium transition-colors", pathname === "/calendar" ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+            <Link 
+              href="/calendar" 
+              className={cn(
+                "px-3 py-1.5 text-sm font-medium rounded-md transition-colors", 
+                pathname === "/calendar" 
+                  ? "bg-primary/10 text-primary" 
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              )}
+            >
               Agenda
             </Link>
           </nav>
