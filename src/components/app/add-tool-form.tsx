@@ -4,14 +4,13 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Plus, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Loader2, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { addToolAction, suggestDetailsAction } from "@/lib/actions";
-import { AddToolDialog } from "./add-tool-dialog";
+import { suggestDetailsAction } from "@/lib/actions";
+import { AddToolDialog, SuggestedDetails } from "./add-tool-dialog";
 
 const formSchema = z.object({
   url: z.string().url("Por favor, insira uma URL válida."),
@@ -19,8 +18,9 @@ const formSchema = z.object({
 
 export function AddToolForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [suggestedDetails, setSuggestedDetails] = useState<SuggestedDetails | undefined>();
   const { toast } = useToast();
-  const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -32,35 +32,26 @@ export function AddToolForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
-      // Fetch suggestions first
       const details = await suggestDetailsAction(values.url);
-      const toolName = details?.type || "Novo Link";
-      
-      // Add tool with suggested details
-      await addToolAction({
-        url: values.url,
-        name: toolName,
-        category: details?.category ? details.category as any : "Outros",
-        description: details?.description || "",
-      });
-
-      toast({
-        title: "Sucesso!",
-        description: `A ferramenta "${toolName}" foi adicionada.`,
-      });
+      setSuggestedDetails({ ...details, url: values.url });
+      setDialogOpen(true);
       form.reset();
-      router.refresh();
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
-        title: "Erro ao Adicionar",
-        description: "Não foi possível adicionar a ferramenta. Tente novamente.",
+        title: "Erro ao Sugerir",
+        description: "Não foi possível obter sugestões para esta URL. Tente novamente.",
       });
     } finally {
       setIsSubmitting(false);
     }
   }
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setSuggestedDetails(undefined);
+  };
 
   return (
     <div className="w-full">
@@ -86,6 +77,13 @@ export function AddToolForm() {
       </form>
       {form.formState.errors.url && (
          <p className="text-sm text-destructive mt-2">{form.formState.errors.url.message}</p>
+      )}
+      {suggestedDetails && (
+        <AddToolDialog
+          open={dialogOpen}
+          onOpenChange={handleDialogClose}
+          suggestedDetails={suggestedDetails}
+        />
       )}
     </div>
   );

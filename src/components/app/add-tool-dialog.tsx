@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2, Plus, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -46,11 +47,29 @@ const formSchema = z.object({
   description: z.string().optional(),
 });
 
-export function AddToolDialog() {
-  const [open, setOpen] = useState(false);
+export type SuggestedDetails = {
+  url: string;
+  type: string;
+  category: string;
+  description?: string;
+};
+
+type AddToolDialogProps = {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  suggestedDetails?: SuggestedDetails;
+};
+
+export function AddToolDialog({ open: controlledOpen, onOpenChange: setControlledOpen, suggestedDetails }: AddToolDialogProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
+
+  const isControlled = controlledOpen !== undefined && setControlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = isControlled ? setControlledOpen : setInternalOpen;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,6 +80,18 @@ export function AddToolDialog() {
       description: "",
     },
   });
+
+  useEffect(() => {
+    if (suggestedDetails) {
+      form.reset({
+        url: suggestedDetails.url,
+        name: suggestedDetails.type,
+        category: (Object.keys(CATEGORIES).includes(suggestedDetails.category) ? suggestedDetails.category : 'Outros') as ToolCategory,
+        description: suggestedDetails.description || "",
+      });
+    }
+  }, [suggestedDetails, form]);
+
 
   async function handleSuggestDetails() {
     const url = form.getValues("url");
@@ -80,6 +111,7 @@ export function AddToolDialog() {
             shouldValidate: true,
           });
         }
+        form.setValue("description", result.description || "", { shouldValidate: true });
       }
     } catch (error) {
       console.error(error);
@@ -103,6 +135,7 @@ export function AddToolDialog() {
       });
       form.reset();
       setOpen(false);
+      router.refresh();
     } catch (error) {
       console.error(error);
       toast({
@@ -115,6 +148,116 @@ export function AddToolDialog() {
     }
   }
 
+  const dialogContent = (
+    <DialogContent className="sm:max-w-[425px]">
+    <DialogHeader>
+      <DialogTitle>Adicionar Nova Ferramenta</DialogTitle>
+      <DialogDescription>
+        Cole um link para obter sugestões automáticas ou preencha manualmente.
+      </DialogDescription>
+    </DialogHeader>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="url"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>URL</FormLabel>
+              <div className="flex items-center gap-2">
+                <FormControl>
+                  <Input placeholder="https://..." {...field} />
+                </FormControl>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleSuggestDetails}
+                  disabled={isSuggesting}
+                  aria-label="Sugerir detalhes"
+                >
+                  {isSuggesting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nome da Ferramenta</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex: Painel Financeiro" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="category"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Categoria</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione uma categoria" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {Object.entries(CATEGORIES).map(([key, { icon: Icon }]) => (
+                    <SelectItem key={key} value={key}>
+                      <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        {key}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Descrição (Opcional)</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Descreva brevemente a finalidade desta ferramenta."
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <DialogFooter>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Salvar Ferramenta
+          </Button>
+        </DialogFooter>
+      </form>
+    </Form>
+  </DialogContent>
+  );
+
+  if (isControlled) {
+    return <Dialog open={open} onOpenChange={setOpen}>{dialogContent}</Dialog>;
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -123,109 +266,7 @@ export function AddToolDialog() {
           Adicionar Manualmente
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Adicionar Nova Ferramenta</DialogTitle>
-          <DialogDescription>
-            Cole um link para obter sugestões automáticas ou preencha manualmente.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="url"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>URL</FormLabel>
-                  <div className="flex items-center gap-2">
-                    <FormControl>
-                      <Input placeholder="https://..." {...field} />
-                    </FormControl>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={handleSuggestDetails}
-                      disabled={isSuggesting}
-                      aria-label="Sugerir detalhes"
-                    >
-                      {isSuggesting ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nome da Ferramenta</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Ex: Painel Financeiro" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Categoria</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione uma categoria" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {Object.entries(CATEGORIES).map(([key, { icon: Icon }]) => (
-                        <SelectItem key={key} value={key}>
-                          <div className="flex items-center gap-2">
-                            <Icon className="h-4 w-4 text-muted-foreground" />
-                            {key}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Descrição (Opcional)</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Descreva brevemente a finalidade desta ferramenta."
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Salvar Ferramenta
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
+      {dialogContent}
     </Dialog>
   );
 }
