@@ -1,0 +1,231 @@
+"use client";
+
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Loader2, Plus, Sparkles } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { addToolAction, suggestDetailsAction } from "@/lib/actions";
+import { ToolCategory } from "@/lib/types";
+import { CATEGORIES } from "@/lib/categories";
+
+const formSchema = z.object({
+  url: z.string().url("Por favor, insira uma URL válida."),
+  name: z.string().min(2, "O nome deve ter pelo menos 2 caracteres."),
+  category: z.enum(Object.keys(CATEGORIES) as [ToolCategory, ...ToolCategory[]]),
+  description: z.string().optional(),
+});
+
+export function AddToolDialog() {
+  const [open, setOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      url: "",
+      name: "",
+      category: "Outros",
+      description: "",
+    },
+  });
+
+  async function handleSuggestDetails() {
+    const url = form.getValues("url");
+    if (!url || !z.string().url().safeParse(url).success) {
+      form.setError("url", { message: "URL inválida para sugestão." });
+      return;
+    }
+    setIsSuggesting(true);
+    try {
+      const result = await suggestDetailsAction(url);
+      if (result) {
+        form.setValue("name", result.type, { shouldValidate: true });
+        if (
+          Object.keys(CATEGORIES).includes(result.category)
+        ) {
+          form.setValue("category", result.category as ToolCategory, {
+            shouldValidate: true,
+          });
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Erro na Sugestão",
+        description: "Não foi possível obter sugestões para esta URL.",
+      });
+    } finally {
+      setIsSuggesting(false);
+    }
+  }
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    try {
+      await addToolAction(values);
+      toast({
+        title: "Sucesso!",
+        description: `A ferramenta "${values.name}" foi adicionada.`,
+      });
+      form.reset();
+      setOpen(false);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao Adicionar",
+        description: "Não foi possível adicionar a ferramenta.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <Plus className="-ml-1 h-4 w-4" />
+          Adicionar Ferramenta
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Adicionar Nova Ferramenta</DialogTitle>
+          <DialogDescription>
+            Cole um link para obter sugestões automáticas ou preencha manualmente.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="url"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>URL</FormLabel>
+                  <div className="flex items-center gap-2">
+                    <FormControl>
+                      <Input placeholder="https://..." {...field} />
+                    </FormControl>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={handleSuggestDetails}
+                      disabled={isSuggesting}
+                      aria-label="Sugerir detalhes"
+                    >
+                      {isSuggesting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome da Ferramenta</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: Painel Financeiro" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Categoria</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma categoria" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Object.entries(CATEGORIES).map(([key, { icon: Icon }]) => (
+                        <SelectItem key={key} value={key}>
+                          <div className="flex items-center gap-2">
+                            <Icon className="h-4 w-4 text-muted-foreground" />
+                            {key}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Descrição (Opcional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Descreva brevemente a finalidade desta ferramenta."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Salvar Ferramenta
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
