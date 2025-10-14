@@ -1,5 +1,16 @@
 [
   {
+    "name": "canva",
+    "url": "https://www.canva.com/templates",
+    "category": "Design",
+    "description": "",
+    "type": "Link",
+    "icon": "link.svg",
+    "color": "#808080",
+    "id": "5475",
+    "createdAt": "2025-10-14T17:26:36.948Z"
+  },
+  {
     "name": "LinkFIREBASE",
     "url": "https://console.firebase.google.com/u/0/project/studio-3376043843-38858/overview",
     "category": "Outros",

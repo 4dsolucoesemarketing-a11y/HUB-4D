@@ -1,48 +1,62 @@
+'use server';
+
 /**
- * Hub4D – Integração com GPT-4o-mini
- * Substitui o Gemini pelo modelo da OpenAI
+ * @fileOverview An intelligent agent that can answer questions about the tools.
+ *
+ * - executeCommand - A function that runs the agent.
+ * - ExecuteCommandInput - The input type for the executeCommand function.
+ * - ExecuteCommandOutput - The return type for the executeCommand function.
  */
 
-import 'dotenv/config';
+import {ai} from '@/ai/genkit';
+import {getTools} from '@/lib/data';
+import {z} from 'genkit';
 
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
+const ExecuteCommandInputSchema = z.object({
+  command: z.string().describe('The user\'s command or question.'),
+});
+export type ExecuteCommandInput = z.infer<typeof ExecuteCommandInputSchema>;
 
-if (!OPENAI_API_KEY) {
-  console.error('❌ OPENAI_API_KEY não encontrada. Adicione no arquivo .env');
+export type ExecuteCommandOutput = string;
+
+export async function runAgent(input: string): Promise<ExecuteCommandOutput> {
+  return executeCommandFlow({command: input});
 }
 
-export async function runAgent(input: string) {
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          {
-            role: 'system',
-            content:
-              'Você é o Agente Técnico do Hub4D. Responda de forma clara, útil e objetiva sobre tecnologia, negócios e organização do sistema.',
-          },
-          { role: 'user', content: input },
-        ],
-        temperature: 0.7,
-      }),
+const prompt = ai.definePrompt({
+  name: 'executeCommandPrompt',
+  input: {
+    schema: z.object({
+      command: z.string(),
+      tools: z.any(),
+    }),
+  },
+  output: {
+    format: 'text',
+  },
+  prompt: `Você é o Agente Técnico do Hub4D. Sua tarefa é responder aos comandos do usuário com base nas ferramentas disponíveis. Responda de forma clara, útil e objetiva sobre tecnologia, negócios e organização do sistema.
+
+  Ferramentas disponíveis:
+  {{{json tools}}}
+
+  Comando do usuário: {{{command}}}
+
+  Se o usuário pedir para listar ferramentas, liste-as com seus nomes e categorias. Se pedir detalhes de uma ferramenta, forneça a descrição, se disponível.
+  `,
+});
+
+const executeCommandFlow = ai.defineFlow(
+  {
+    name: 'executeCommandFlow',
+    inputSchema: ExecuteCommandInputSchema,
+    outputSchema: z.string(),
+  },
+  async ({command}) => {
+    const tools = await getTools();
+    const {output} = await prompt({
+      command,
+      tools,
     });
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      console.error(`Error from OpenAI: ${response.status} ${response.statusText}`, errorBody);
-      throw new Error(`Request failed with status ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.choices[0]?.message?.content || "Não foi possível obter uma resposta.";
-  } catch (error) {
-    console.error('Erro ao executar o agente:', error);
-    throw new Error("Falha na comunicação com o agente de IA.");
+    return output || 'Não foi possível obter uma resposta.';
   }
-}
+);
