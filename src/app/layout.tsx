@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { FloatingStopwatch } from '@/components/app/floating-stopwatch';
 
 export const metadata: Metadata = {
   title: 'Hub4D',
@@ -25,6 +26,7 @@ export default function RootLayout({
       <body className="font-body antialiased bg-background text-foreground">
         {children}
         <Toaster />
+        <FloatingStopwatch />
       </body>
     </html>
   );
