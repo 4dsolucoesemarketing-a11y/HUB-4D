@@ -53,6 +53,17 @@ export default function DashboardHeader() {
             >
               Agenda
             </Link>
+             <Link
+              href="/stopwatch"
+              className={cn(
+                "px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
+                pathname === "/stopwatch"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              )}
+            >
+              Cronômetro
+            </Link>
           </nav>
         </div>
         
