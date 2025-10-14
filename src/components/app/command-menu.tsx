@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { executeCommand } from "@/ai/flows/execute-commands";
+import { runAgent } from "@/ai/flows/execute-commands";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Badge } from "../ui/badge";
@@ -41,8 +41,8 @@ export function CommandMenu() {
     setIsLoading(true);
     setResult("");
     try {
-      const response = await executeCommand({ command: input });
-      setResult(response.result);
+      const response = await runAgent(input);
+      setResult(response);
     } catch (error: any) {
       console.error(error);
       const isRateLimitError = error.message?.includes('429');
@@ -57,7 +57,7 @@ export function CommandMenu() {
       setIsLoading(false);
       setInput("");
     }
-  }, 500); // 500ms debounce
+  }, 500);
 
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen);

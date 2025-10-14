@@ -2,4 +2,5 @@ import { config } from 'dotenv';
 config();
 
 import '@/ai/flows/suggest-tool-details.ts';
-import '@/ai/flows/execute-commands.ts';
+// The execute-commands flow is not a genkit flow anymore
+// import '@/ai/flows/execute-commands.ts';

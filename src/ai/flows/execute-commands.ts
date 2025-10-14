@@ -1,64 +1,48 @@
-'use server';
-
 /**
- * @fileOverview An AI agent that executes commands based on user input.
- *
- * - executeCommand - A function that handles the execution of commands.
- * - ExecuteCommandInput - The input type for the executeCommand function.
- * - ExecuteCommandOutput - The return type for the executeCommand function.
+ * Hub4D – Integração com GPT-4o-mini
+ * Substitui o Gemini pelo modelo da OpenAI
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { getTools } from '@/lib/data';
-import { Tool } from '@/lib/types';
+import 'dotenv/config';
 
-const ExecuteCommandInputSchema = z.object({
-  command: z.string().describe('The command to execute.'),
-});
-export type ExecuteCommandInput = z.infer<typeof ExecuteCommandInputSchema>;
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 
-const ExecuteCommandOutputSchema = z.object({
-  result: z.string().describe('The result of the command execution.'),
-});
-export type ExecuteCommandOutput = z.infer<typeof ExecuteCommandOutputSchema>;
-
-// Define a new input schema that includes the tools
-const ExecuteCommandWithContextInputSchema = ExecuteCommandInputSchema.extend({
-  tools: z.array(z.any()).describe("List of available tools."),
-});
-
-export async function executeCommand(input: ExecuteCommandInput): Promise<ExecuteCommandOutput> {
-  const tools = await getTools();
-  return executeCommandFlow({ ...input, tools });
+if (!OPENAI_API_KEY) {
+  console.error('❌ OPENAI_API_KEY não encontrada. Adicione no arquivo .env');
 }
 
-const prompt = ai.definePrompt({
-  name: 'executeCommandPrompt',
-  input: {schema: ExecuteCommandWithContextInputSchema},
-  output: {schema: ExecuteCommandOutputSchema},
-  prompt: `You are an intelligent agent capable of understanding and responding to commands about a set of tools.
+export async function runAgent(input: string) {
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content:
+              'Você é o Agente Técnico do Hub4D. Responda de forma clara, útil e objetiva sobre tecnologia, negócios e organização do sistema.',
+          },
+          { role: 'user', content: input },
+        ],
+        temperature: 0.7,
+      }),
+    });
 
-You will receive a command from the user and a list of available tools in JSON format.
-Your task is to analyze the user's command and provide a concise and helpful response based on the provided tool data.
+    if (!response.ok) {
+      const errorBody = await response.text();
+      console.error(`Error from OpenAI: ${response.status} ${response.statusText}`, errorBody);
+      throw new Error(`Request failed with status ${response.status}`);
+    }
 
-User's command: {{{command}}}
-
-Available tools:
-{{{json tools}}}
-
-Based on the command and the tools, generate a helpful response. For example, if the user asks to list tools in a category, list their names. If they ask for a description, provide it.
-`,
-});
-
-const executeCommandFlow = ai.defineFlow(
-  {
-    name: 'executeCommandFlow',
-    inputSchema: ExecuteCommandWithContextInputSchema,
-    outputSchema: ExecuteCommandOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const data = await response.json();
+    return data.choices[0]?.message?.content || "Não foi possível obter uma resposta.";
+  } catch (error) {
+    console.error('Erro ao executar o agente:', error);
+    throw new Error("Falha na comunicação com o agente de IA.");
   }
-);
+}
