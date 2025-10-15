@@ -16,7 +16,7 @@ export function ToolCard({ tool }: ToolCardProps) {
   const CategoryIcon = categoryInfo.icon;
 
   return (
-    <Card className="flex flex-col group/card transition-all duration-250 ease-in-out bg-card shadow-[0_4px_14px_rgba(0,0,0,0.25)] hover:-translate-y-1 hover:shadow-[0_6px_18px_rgba(122,51,255,0.25)]">
+    <Card className="flex flex-col group/card transition-all duration-250 ease-in-out bg-card shadow-[0_4px_14px_rgba(0,0,0,0.25)] hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/25">
       <CardHeader className="flex-row items-start gap-4 space-y-0 p-4">
         <ToolIcon icon={tool.icon || tool.type} style={{ color: tool.color }} />
         <div className="flex-1">

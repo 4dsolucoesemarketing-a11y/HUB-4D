@@ -1,5 +1,38 @@
 [
   {
+    "name": "Link",
+    "url": "https://chatgpt.com/c/68ee1b51-b604-8329-a7ff-4b23f4423f81",
+    "category": "Outros",
+    "description": "",
+    "type": "Link",
+    "icon": "link.svg",
+    "color": "#808080",
+    "id": "5824",
+    "createdAt": "2025-10-14T23:34:47.084Z"
+  },
+  {
+    "name": "CODEX",
+    "url": "https://chatgpt.com/codex",
+    "category": "Dev",
+    "description": "",
+    "type": "Link",
+    "icon": "link.svg",
+    "color": "#808080",
+    "id": "2265",
+    "createdAt": "2025-10-14T23:28:13.829Z"
+  },
+  {
+    "name": "GHAT GTP",
+    "url": "https://chatgpt.com/c/68ee1b51-b604-8329-a7ff-4b23f4423f81",
+    "category": "IA",
+    "description": "",
+    "type": "Link",
+    "icon": "link.svg",
+    "color": "#808080",
+    "id": "7964",
+    "createdAt": "2025-10-14T23:24:56.849Z"
+  },
+  {
     "name": "canva",
     "url": "https://www.canva.com/templates",
     "category": "Design",
